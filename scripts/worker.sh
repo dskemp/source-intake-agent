@@ -44,7 +44,7 @@ PROVENANCE_DIR="$CONFIG/provenance"
 RUN_LOGS_DIR="$CONFIG/run-logs"
 
 # Tunables (override via the env file above, or the launchd plist).
-MODEL="${MODEL:-claude-sonnet-4-6}"
+MODEL="${MODEL:-claude-sonnet-5-5}"
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-900}"          # 15 min wall clock per attempt
 MAX_RETRIES="${MAX_RETRIES:-2}"                  # 0 = single attempt, 2 = up to 3 attempts
 RETRY_BACKOFF="${RETRY_BACKOFF:-30}"             # seconds between retries
