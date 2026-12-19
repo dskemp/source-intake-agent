@@ -128,7 +128,7 @@ $INBOX/                                ← drop files here
    `duplicate` entry to `runs.jsonl`, **skip claude entirely** (no cost), and
    continue.
 3. Otherwise: stage the file into `.staged/<uuid>-<basename>` (atomic).
-4. Invoke `claude -p "<autonomy prompt>" --model claude-sonnet-4-6
+4. Invoke `claude -p "<autonomy prompt>" --model claude-sonnet-5-5
    --permission-mode acceptEdits --output-format stream-json --verbose`,
    redirecting output to `current-run.log` so the dashboard can tail it live.
 5. On claude exit 0 + new `*.summary.md` file(s): run `validate.py`, a
@@ -267,7 +267,7 @@ you have a reason.
 
 | Var | Default | Effect |
 | --- | --- | --- |
-| `MODEL` | `claude-sonnet-4-6` | `--model` passed to `claude`. Bump when a newer model ships. |
+| `MODEL` | `claude-sonnet-5-5` | `--model` passed to `claude`. Bump when a newer model ships. |
 | `CLAUDE_TIMEOUT` | `900` | Wall-clock seconds before the watchdog kills a hung `claude` (SIGTERM, then SIGKILL 3s later). Normalized to exit 124. |
 | `MAX_RETRIES` | `2` | Number of retries after the first attempt (so up to 3 attempts). Exit 127 (binary missing) skips retries. |
 | `RETRY_BACKOFF` | `30` | Seconds between retries. |
