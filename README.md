@@ -112,7 +112,7 @@ $INBOX/                                ← drop files here
   ├── <prefix>.claude-source-intake.plist                 (WatchPaths + 5-min interval)
   ├── <prefix>.claude-source-intake-ui.plist              (dashboard server)
   ├── <prefix>.claude-source-intake-preprint-check.plist  (weekly cron)
-  └── <prefix>.claude-source-intake-library-sync.plist    (daily backstop)
+  └── <prefix>.claude-source-intake-library-sync.plist    (weekly backstop)
 ```
 
 **Flow per file drop:**
@@ -293,7 +293,7 @@ LIBRARY_BACKUP_RSYNC_PATH=/usr/bin/rsync    # Synology: required with macOS open
 
 After every successful intake the worker runs `library-sync.sh` with a
 message naming what it filed (`Intake: ai-alignment/zhao-2026-jagged-judges`,
-or `Promote preprint: ...`). A daily launchd job (03:45) runs the same script
+or `Promote preprint: ...`). A weekly launchd job (Sundays 03:45) runs the same script
 with no message, which commits anything changed outside the worker (dashboard
 deletes, hand edits) as `Library sync: N path(s) changed outside intake`.
 
@@ -761,7 +761,7 @@ source-intake-agent/
 │   ├── worker.plist.template
 │   ├── dashboard.plist.template
 │   ├── preprint-check.plist.template      (weekly cron, Mon 03:15)
-│   ├── library-sync.plist.template        (daily backstop, 03:45)
+│   ├── library-sync.plist.template        (weekly backstop, Sun 03:45)
 │   └── currency-notify.plist.template     (weekly, Mon 07:30)
 └── config/
     └── prompt.txt               ← default autonomy prompt; __LIBRARY__ token

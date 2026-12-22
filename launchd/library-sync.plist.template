@@ -8,11 +8,13 @@
     <array>
         <string>__HOME__/Library/Scripts/claude-source-intake-library-sync.sh</string>
     </array>
-    <!-- Daily at 03:45: the backstop for library changes made outside the
-         worker (the worker syncs after every intake itself). If the Mac is
+    <!-- Weekly, Sunday 03:45: the backstop for library changes made outside
+         the worker (the worker syncs after every intake itself). If the Mac is
          asleep at the scheduled time, launchd runs it on wake. -->
     <key>StartCalendarInterval</key>
     <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
         <key>Hour</key>
         <integer>3</integer>
         <key>Minute</key>
