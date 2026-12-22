@@ -65,7 +65,9 @@ CONSOLE_URL = (_origins[0] if _origins else
 # integration-design.md thresholds
 FLAGS_PER_WEEK_TARGET = 5
 RECAL_MIN_ADDED, RECAL_MIN_NEGATIVE = 5, 20
-BACKUP_STALE_HOURS = 36
+# Both backups run weekly (library backstop Sun 03:45; digest Sun 06:30 + the 1st):
+# a week plus a day of slack for a Mac that slept through the run.
+BACKUP_STALE_HOURS = 8 * 24
 
 CACHE_SECONDS = 600
 _cache: dict = {"at": 0.0, "data": None}
@@ -303,7 +305,7 @@ def build_cards(data: dict) -> list[dict]:
     else:
         card("backup-digest", "Digest database backup", "bad" if dg["stale"] else "ok",
              f"{dg['age_hours']}h" if dg.get("age_hours") is not None else "never",
-             "Nightly pg_dump to the NAS. Stale means the Mac slept through it or the job failed.",
+             "Weekly pg_dump to the NAS (Sundays and the 1st). Stale means the Mac slept through it or the job failed.",
              "Nothing to do if fresh. If stale, run it now and read the log.",
              items=[f"last run {dg.get('last_run')} — {dg.get('outcome')}: {dg.get('detail')}",
                     f"file {dg.get('file')} ({(dg.get('bytes') or 0) // 1_000_000} MB)"],
@@ -311,12 +313,12 @@ def build_cards(data: dict) -> list[dict]:
     card("backup-library", "Library committed and on the NAS", "bad" if lb.get("stale") else "ok",
          ((lb.get("uncommitted_paths") or 0) + (lb.get("unpushed_commits") or 0))
          or ("sync failed" if lb.get("stale") else 0),
-         "Intake commits, pushes and mirrors (PDFs included) after every run; the daily sync catches anything it missed.",
+         "Intake commits, pushes and mirrors (PDFs included) after every run; the weekly sync catches anything it missed.",
          "If flagged, run the sync now and read the log.",
          items=[f"uncommitted paths: {lb.get('uncommitted_paths')}",
                 f"unpushed commits: {lb.get('unpushed_commits')} (upstream {lb.get('upstream')})",
                 *_sync_items(lb),
-                f"last daily sync: {lb.get('last_daily_sync') or 'none logged yet'}"],
+                f"last backstop sync: {lb.get('last_daily_sync') or 'none logged yet'}"],
          commands=["tail -30 /tmp/claude-source-intake-library-sync.out.log /tmp/claude-source-intake-library-sync.err.log"])
 
     # Digest → library

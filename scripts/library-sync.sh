@@ -4,7 +4,7 @@
 # Called two ways:
 #   - by the worker after each successful intake, with a commit message that
 #     names the filed sources ("Intake: ai-alignment/zhao-2026-jagged-judges");
-#   - daily by launchd (library-sync.plist) with no argument, as a backstop
+#   - weekly (Sundays) by launchd (library-sync.plist) with no argument, as a backstop
 #     for changes made outside the worker: dashboard deletes, INDEX regens,
 #     hand edits. Those get a generic "Library sync" commit.
 #
