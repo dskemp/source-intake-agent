@@ -125,10 +125,19 @@ def test_library_sync_status():
         check("card reports mirror deletions",
               any("removed 2 file(s)" in e and "library-history/" in e for e in card["entries"]))
 
+        week_old = now - timedelta(days=7)
         c.LIBRARY_SYNC_STATUS.write_text(json.dumps({
-            "last_run": iso(now - timedelta(hours=40)), "outcome": "ok",
-            "last_success": iso(now - timedelta(hours=40)), "consecutive_failures": 0}))
-        check("ok but over 36h old is stale", c.gather_backups(git_ok)["library"]["stale"] is True)
+            "last_run": iso(week_old), "outcome": "ok",
+            "last_success": iso(week_old), "consecutive_failures": 0}))
+        check("ok sync a week old is fine (weekly backstop)",
+              c.gather_backups(git_ok)["library"]["stale"] is False)
+
+        too_old = now - timedelta(hours=c.BACKUP_STALE_HOURS + 1)
+        c.LIBRARY_SYNC_STATUS.write_text(json.dumps({
+            "last_run": iso(too_old), "outcome": "ok",
+            "last_success": iso(too_old), "consecutive_failures": 0}))
+        check("ok but past BACKUP_STALE_HOURS is stale",
+              c.gather_backups(git_ok)["library"]["stale"] is True)
 
 
 def test_summary_text():
