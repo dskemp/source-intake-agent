@@ -35,6 +35,10 @@ import sys
 import datetime
 from pathlib import Path
 
+# The shared module sits next to this script, in the repo and when deployed.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_intake_orgs import looks_like_person  # noqa: E402
+
 ENUM = {"paper", "documentation", "article", "report", "book-chapter", "opinion", "book"}
 # 'book' is accepted ahead of the template: kahneman-2011 already needs it and
 # SUMMARY-TEMPLATE.md is expected to gain it (proposed 2026-06-11).
@@ -53,13 +57,6 @@ SOURCE_TYPE_MAP = {
     "docs": "documentation", "doc": "documentation",
     "ethics-opinion": "opinion", "formal-opinion": "opinion", "court-order": "opinion",
 }
-
-ORG_MARKERS = re.compile(
-    r"(Association|Council|Committee|Commission|Bureau|Office|Institute|Institution|"
-    r"University|Center|Centre|Project|Group|Foundation|Laborator|Society|Agency|"
-    r"Department|Ministry|Parliament|Senate|Assembly|Board|Authority|Union|Tribunal|"
-    r"Court|Directorate|Bar of|State Bar|Corporation|Inc\.|LLC|Ltd|GmbH|"
-    r"OWASP|Anthropic|OpenAI|LexisNexis|Thomson Reuters|NIST|GAO|\bABA\b|\(.*\))", re.I)
 
 STATUSES = {"active", "superseded", "retracted", "withdrawn"}
 DISCOVERED_VIA = re.compile(r"^(digest:(item|scout)/\d+|candidate-note:\S.*|manual)$")
@@ -112,17 +109,6 @@ def get_authors(fm):
     items = [re.sub(r"^[ \t]+-[ \t]*", "", l).strip().strip('"').strip("'")
              for l in bm.group(1).splitlines() if l.strip()]
     return items, "block"
-
-
-def looks_like_person(name):
-    """Heuristic: a 2-4 word Title-Case string with no comma and no org marker."""
-    if "," in name or ORG_MARKERS.search(name):
-        return False
-    words = name.split()
-    if not 2 <= len(words) <= 4:
-        return False
-    return all(w[:1].isupper() or w.lower() in ("van", "von", "der", "de", "da", "del", "di", "la", "le")
-               for w in words)
 
 
 def arxiv_id_from_url(url):

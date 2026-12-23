@@ -170,6 +170,11 @@ deploy_script() {
 say "Deploying scripts to $SCRIPTS_DIR..."
 # Repo files are tracked +x in git; `install -m 0755` and symlink mode both
 # ensure the deployed paths end up executable without modifying the repo.
+#
+# source_intake_orgs.py is imported by name by the dashboard, regen-index and
+# validate, so it keeps its own filename instead of the claude-source-intake-
+# prefix. Deployed first: a new validate.py without it would reject every intake.
+deploy_script "$REPO_ROOT/scripts/source_intake_orgs.py" "$SCRIPTS_DIR/source_intake_orgs.py"
 deploy_script "$REPO_ROOT/scripts/worker.sh"          "$SCRIPTS_DIR/claude-source-intake.sh"
 deploy_script "$REPO_ROOT/scripts/dashboard.py"       "$SCRIPTS_DIR/claude-source-intake-ui.py"
 deploy_script "$REPO_ROOT/scripts/regen-index.py"     "$SCRIPTS_DIR/claude-source-intake-regen-index.py"

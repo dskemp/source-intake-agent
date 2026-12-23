@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -23,6 +24,10 @@ import markdown
 import nh3
 import yaml
 from flask import Flask, abort, jsonify, redirect, render_template_string, request, send_file
+
+# The shared module sits next to this script, in the repo and when deployed.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_intake_orgs import is_institutional_author  # noqa: E402
 
 HOME = Path.home()
 
@@ -449,58 +454,6 @@ def append_changelog_deletion(category: str, slug: str, title: str) -> tuple[boo
         return True, ""
     except Exception as e:  # noqa: BLE001 — runs post-delete; never fail the request
         return False, str(e)
-
-
-# Heuristics for distinguishing institutional authors (e.g. "U.S. Government
-# Accountability Office") from individuals ("Vaswani, Ashish"). Keep these
-# definitions in sync with the copy in regen-index.py.
-_ORG_KEYWORDS = re.compile(
-    r"\b("
-    r"Office|Agency|Bureau|Committee|Commission|Council|Board|Authority|"
-    r"Department|Ministry|Administration|Parliament|Senate|Assembly|Directorate|"
-    r"Association|Foundation|Society|Federation|Alliance|Coalition|Union|Trust|"
-    r"Institute|Institution|Center|Centre|Forum|Initiative|Programme|"
-    r"University|College|Law School|"
-    r"Corporation|Company|Lab|Laboratory|"
-    r"Court|Tribunal|"
-    r"State Bar|"
-    r"Inc\.?|LLC|Ltd\.?|PLC|GmbH"
-    r")\b"
-)
-
-_ORG_PHRASES = re.compile(r"\b(School of|Bar Association)\b")
-
-_KNOWN_ORGS = {
-    "GAO", "OECD", "IMF", "WHO", "UN", "EU",
-    "NIST", "NASA", "NIH", "FDA", "EPA", "FBI", "DOJ", "CDC", "FCC", "SEC",
-    "ABA", "NYCBA", "ACLU", "USPTO", "OPM", "BLS",
-    "Anthropic", "OpenAI", "Google DeepMind", "DeepMind", "Microsoft Research",
-}
-
-_VENUE_HINTS = re.compile(
-    r"\b("
-    r"arXiv|preprint|SSRN|"
-    r"Journal|Review|Transactions|Letters|Proceedings|Conference|Workshop|"
-    r"Nature|Cell|Science|JAMA|Lancet|"
-    r"ICML|ICLR|NeurIPS|EMNLP|ACL|TACL|PMLR|COLM"
-    r")\b"
-)
-
-
-def is_institutional_author(name: str) -> bool:
-    """Return True if `name` looks like an organization, not an individual."""
-    n = name.strip()
-    if not n:
-        return False
-    if n in _KNOWN_ORGS:
-        return True
-    if _VENUE_HINTS.search(n):
-        return False
-    if _ORG_KEYWORDS.search(n) or _ORG_PHRASES.search(n):
-        return True
-    if "," not in n and len(n.split()) >= 4:
-        return True
-    return False
 
 
 def _display_author(name: str) -> str:
@@ -1353,6 +1306,8 @@ def view_source(rel):
 
 
 SERVABLE_EXTS = {".pdf", ".md", ".html", ".htm", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
+# Types a browser would run scripts from.
+ACTIVE_EXTS = {".html", ".htm", ".svg"}
 
 
 @app.route("/file/<path:rel>")
@@ -1369,7 +1324,14 @@ def serve_file(rel):
         abort(404)
     if target.suffix.lower() not in SERVABLE_EXTS:
         abort(415, "file type not served")
-    return send_file(str(target))
+    resp = send_file(str(target))
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    if target.suffix.lower() in ACTIVE_EXTS:
+        # A saved page's scripts would otherwise run with this dashboard's
+        # origin and pass block_cross_origin_post. Not set on PDFs: sandboxing
+        # can stop the browser's built-in viewer from loading them.
+        resp.headers["Content-Security-Policy"] = "sandbox"
+    return resp
 
 
 @app.route("/api/open", methods=["POST"])

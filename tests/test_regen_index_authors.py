@@ -3,12 +3,12 @@
 
 The INDEX author column renders an org name in full, but shortens a person
 name to a surname. `is_institutional_author()` decides which path a name takes.
-This is a SEPARATE marker list from validate.py's ORG_MARKERS (and a third copy
-lives in dashboard.py) — keep them in sync.
+It lives in source_intake_orgs.py, shared with validate.py and dashboard.py; its
+own tests are in test_orgs.py.
 
 Regression: the GDPR source ("European Parliament" / "Council of the European
 Union") rendered as "Parliament, Council of the European Union" because
-"Parliament" was absent from _ORG_KEYWORDS, so the two-word name fell through to
+"Parliament" was absent from the keyword list, so the two-word name fell through to
 surname shortening. These tests pin the governmental-body keywords.
 
 regen-index.py reads LIBRARY_PATH at import, so we set it before loading.

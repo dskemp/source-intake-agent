@@ -158,7 +158,8 @@ $INBOX/                                ← drop files here
    Bash/network), and a triage failure never fails the filed intake
    (`triage` / `triage-failed` entries land in `runs.jsonl`). A source with
    an existing report is skipped, except a preprint promotion, which
-   replaces the preprint's report.
+   replaces the preprint's report once the new one is complete; a failed
+   run leaves the old report in place.
 8. On failure: move the staged file to `_failed/` with its log next to it.
    Any summary folders the failed run already created are quarantined to
    `_failed/_partial/` so a half-written summary can't dedup-block a retry.
@@ -750,6 +751,7 @@ source-intake-agent/
 │   ├── worker.sh
 │   ├── dashboard.py
 │   ├── regen-index.py
+│   ├── source_intake_orgs.py ← shared check: is an author name an organization?
 │   ├── check-preprints.py    ← OpenAlex lookup for arXiv/SSRN promotion
 │   ├── detect-promotion.py   ← worker hook: match dropped PDF to a tracked preprint
 │   ├── library-sync.sh       ← commit, push, and back up the library (opt-in)
