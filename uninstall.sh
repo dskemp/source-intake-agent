@@ -51,6 +51,7 @@ rm -f "$PLISTS_DIR/${LABEL_PREFIX}.claude-source-intake.plist" \
       "$PLISTS_DIR/${LABEL_PREFIX}.claude-source-intake-currency-notify.plist" \
       "$SCRIPTS_DIR/claude-source-intake.sh" \
       "$SCRIPTS_DIR/claude-source-intake-ui.py" \
+      "$SCRIPTS_DIR/source_intake_orgs.py" \
       "$SCRIPTS_DIR/claude-source-intake-regen-index.py" \
       "$SCRIPTS_DIR/claude-source-intake-check-preprints.py" \
       "$SCRIPTS_DIR/claude-source-intake-detect-promotion.py" \

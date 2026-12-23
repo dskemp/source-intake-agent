@@ -8,7 +8,8 @@ gets quarantined to _failed/_rejected/.
 
 Regression: the GDPR intake (Regulation (EU) 2016/679, authored by "European
 Parliament" / "Council of the European Union") was rejected because
-"Parliament" was missing from ORG_MARKERS, so "European Parliament" looked like
+"Parliament" was missing from the organization markers (now in
+source_intake_orgs.py), so "European Parliament" looked like
 a two-word person name. These tests pin the governmental-body markers so that
 class of source validates.
 

@@ -630,21 +630,27 @@ run_triage() {
     log "  triage: prompt missing at $TRIAGE_PROMPT_FILE; run install.sh; skipping"
     return 0
   fi
-  local slug category report tprompt tlog terr tpaths tstart tpid twatchdog texit
+  local slug category report draft tprompt tlog terr tpaths tstart tpid twatchdog texit
   slug=$(basename "$summary_path" .summary.md)
   category=$(basename "$(dirname "$(dirname "$summary_path")")")
   report="$REFBOOK/triage/${category}--${slug}.md"
+  # Claude writes a draft, which replaces $report only once it checks out. An
+  # existing report can hold the user's decision, and a report deleted up
+  # front stayed deleted if the run failed: commit-triage.sh then committed
+  # and pushed the deletion. The suffix keeps the draft out of its
+  # triage/*.md pattern, so a half-written one is never committed either.
+  draft="$report.draft"
   if [[ -e "$report" ]]; then
     if [[ "$outcome" == "promoted" ]]; then
       # The published version supersedes the preprint's triage verdict.
-      rm -f "$report"
-      log "  triage: re-triaging promoted source (replacing $(basename "$report"))"
+      log "  triage: re-triaging promoted source (will replace $(basename "$report"))"
     else
       log "  triage: report already exists for $slug; skipping"
       return 0
     fi
   fi
   mkdir -p "$REFBOOK/triage"
+  rm -f "$draft"  # left by a killed run
 
   tprompt=$("$PYTHON" -c '
 import sys, datetime
@@ -654,7 +660,7 @@ print(template.replace("<SUMMARY_PATH>", sys.argv[2])
               .replace("<REPORT_PATH>", sys.argv[3])
               .replace("<INTAKE_OUTCOME>", sys.argv[4])
               .replace("<TODAY>", today), end="")
-' "$TRIAGE_PROMPT_FILE" "$summary_path" "$report" "$outcome")
+' "$TRIAGE_PROMPT_FILE" "$summary_path" "$draft" "$outcome")
 
   # Triage stream goes to its own temp log so append_run's cost/duration
   # summing sees only this run's result events, not the intake's; the log
@@ -707,14 +713,17 @@ print(template.replace("<SUMMARY_PATH>", sys.argv[2])
 
   cat "$tlog" >>"$run_log" 2>/dev/null || true
   tpaths=$(mktemp -t intake-triage-paths)
-  if (( texit == 0 )) && [[ "$(head -n 1 "$report" 2>/dev/null)" == "---" ]]; then
+  if (( texit == 0 )) && [[ "$(head -n 1 "$draft" 2>/dev/null)" == "---" ]] \
+     && mv -f "$draft" "$report"; then
     printf '%s\n' "$report" > "$tpaths"
     append_run "$tstart" "$slug" "triage" "$tpaths" "" "$tlog"
     log "  triage report -> $report"
   else
     terr=$(mktemp -t intake-triage-err)
     printf 'triage exit %d; report %s\n' "$texit" \
-      "$([[ -f "$report" ]] && echo "present but malformed" || echo "missing")" > "$terr"
+      "$([[ -f "$draft" ]] && echo "present but unusable" || echo "missing")" > "$terr"
+    rm -f "$draft"
+    [[ -e "$report" ]] && log "  triage: keeping the existing $(basename "$report")"
     : > "$tpaths"
     append_run "$tstart" "$slug" "triage-failed" "$tpaths" "$terr" "$tlog"
     log "  triage FAILED for $slug (exit $texit, non-fatal)"
